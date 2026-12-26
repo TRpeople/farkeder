@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f4" />
+  <title>FARKEDER — Fark etmez deme, FARKEDER.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f5f5f4;
+      color: #1c1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fe-logo { font-style: italic; transform: skewX(-12deg); letter-spacing: -0.06em; }
+    .splash-fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    @keyframes loadBar { from { width: 0; } to { width: 100%; } }
+    .animate-load-bar { animation: loadBar 2s cubic-bezier(.22, 1, .36, 1) forwards; }
+    .wheel-pointer {
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 22px solid #ea580c;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.25));
+    }
+    #wheelCanvas { transition: transform 4.2s cubic-bezier(.17,.67,.12,.99); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+  <div id="splashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-stone-950" aria-label="FARKEDER yükleniyor">
+    <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=80" alt="" class="absolute inset-0 h-full w-full object-cover opacity-55 scale-105" />
+    <div class="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-900/50 to-orange-950/40"></div>
+    <div class="relative z-10 flex flex-col items-center px-6 text-center">
+      <div class="mb-6 flex h-28 w-28 items-center justify-center rounded-3xl border border-white/25 bg-white/15 shadow-2xl backdrop-blur-md">
+        <span class="fe-logo select-none text-6xl font-black text-white drop-shadow-lg">FE</span>
+      </div>
+      <h1 class="text-4xl font-black tracking-tight text-white drop-shadow">FARKEDER</h1>
+      <p class="mt-2 text-sm font-medium tracking-wide text-orange-200">Fark etmez deme, FARKEDER.</p>
+      <div class="mt-8 h-1.5 w-48 overflow-hidden rounded-full bg-white/20">
+        <div class="animate-load-bar h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500"></div>
+      </div>
+      <span class="mt-3 text-xs font-medium text-stone-300">Senin damak tadın hazırlanıyor...</span>
+    </div>
+  </div>
+
+  <div class="relative flex min-h-screen w-full max-w-md flex-col bg-[#faf7f4] shadow-2xl">
+    <header class="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/80 bg-[#faf7f4]/90 px-4 py-3 backdrop-blur-md">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-sm">
+          <span class="fe-logo text-lg font-black text-white">FE</span>
+        </div>
+        <div>
+          <h1 class="text-lg font-black leading-none tracking-tight text-stone-900">FARKEDER</h1>
+          <p id="headerSlogan" class="mt-0.5 text-[11px] font-medium text-stone-500">Fark etmez deme, FARKEDER.</p>
+        </div>
+      </div>
+      <button id="langToggle" type="button" aria-label="Switch language" class="flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-sm transition hover:bg-stone-50 active:scale-95">
+        <span id="langFlag">TR</span><span class="text-stone-300">|</span><span id="langOther" class="text-stone-400">EN</span>
+      </button>
+    </header>
+
+    <main class="no-scrollbar flex-1 overflow-y-auto px-4 pb-24 pt-4">
+      <section id="tabQuiz" class="space-y-4">
+        <div id="quizCard" class="rounded-3xl border border-stone-200/70 bg-white p-5 shadow-sm">
+          <div class="mb-3 flex items-center justify-between">
+            <span id="stepCounter" class="text-xs font-bold uppercase tracking-wider text-orange-600">Adım 1 / 4</span>
+            <button id="quizResetTop" type="button" class="hidden text-xs font-semibold text-stone-400 hover:text-stone-600">Sıfırla</button>
+          </div>
+          <div class="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+            <div id="quizProgress" class="h-full rounded-full bg-orange-500 transition-all duration-300" style="width:25%"></div>
+          </div>
+          <div id="quizContent"></div>
+        </div>
+        <div id="quizResults" class="hidden space-y-4"></div>
+      </section>
+
+      <section id="tabTrends" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 id="trendsTitle" class="text-xl font-extrabold text-stone-900">Çevrende En Çok Tutanlar</h2>
+            <p id="trendsSubtitle" class="text-xs text-stone-500">Gerçek tabak videoları ve turist favorileri</p>
+          </div>
+          <button id="openUploadBtn" type="button" class="shrink-0 rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-orange-700 active:scale-95">+ Video Yükle</button>
+        </div>
+        <div id="trendsList" class="space-y-4"></div>
+      </section>
+
+      <section id="tabWheel" class="hidden space-y-4">
+        <div class="rounded-3xl border border-stone-200/70 bg-white p-5 text-center shadow-sm">
+          <h2 id="wheelTitle" class="text-xl font-extrabold text-stone-900">Günlük Şans Çarkı</h2>
+          <p id="wheelSubtitle" class="mt-1 text-xs text-stone-500">Anlaşmalı Kadıköy mekanlarında geçerli anlık indirim kazan!</p>
+          <div class="my-6 flex flex-col items-center justify-center">
+            <div class="wheel-pointer z-10 -mb-2.5"></div>
+            <div class="rounded-full border border-stone-200 bg-stone-100 p-2 shadow-inner">
+              <canvas id="wheelCanvas" width="260" height="260" class="rounded-full" aria-label="Ödül çarkı"></canvas>
+            </div>
+          </div>
+          <button id="spinBtn" type="button" class="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:opacity-95 active:scale-95">ÇARKI ÇEVİR</button>
+          <div id="couponResult" class="mt-5 hidden rounded-2xl border border-orange-200 bg-orange-50 p-4 text-left" aria-live="polite">
+            <p id="couponLabel" class="text-xs font-bold uppercase text-orange-700">Tebrikler! Kazandığın Ödül:</p>
+            <p id="couponPrize" class="mt-0.5 text-lg font-black text-stone-900"></p>
+            <div class="mt-3 flex items-center justify-between rounded-xl border border-orange-200/80 bg-white px-3 py-2.5">
+              <code id="couponCode" class="font-mono text-sm font-bold text-orange-600"></code>
+              <button id="copyCouponBtn" type="button" class="text-xs font-bold text-stone-700 hover:text-orange-600">Kopyala</button>
+            </div>
+            <button id="resetWheelBtn" type="button" class="mt-3 text-[11px] font-semibold text-stone-400 underline hover:text-stone-600">Tekrar Test Et</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav aria-label="Main navigation" class="fixed bottom-0 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 items-center justify-around border-t border-stone-200 bg-white/95 px-3 py-2.5 backdrop-blur-md">
+      <button data-tab="quiz" type="button" class="nav-btn flex flex-col items-center gap-1 text-[11px] font-bold text-orange-600">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg><span data-i18n="navQuiz">Ne Yesem?</span>
+      </button>
+      <button data-tab="trends" type="button" class="nav-btn flex flex-col items-center gap-1 text-[11px] font-semibold text-stone-400">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg><span data-i18n="navTrends">Trendler</span>
+      </button>
+      <button data-tab="wheel" type="button" class="nav-btn flex flex-col items-center gap-1 text-[11px] font-semibold text-stone-400">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg><span data-i18n="navWheel">Şans Çarkı</span>
+      </button>
+    </nav>
+
+    <div id="uploadModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="w-full max-w-sm space-y-4 rounded-3xl bg-white p-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 id="modalTitle" class="text-lg font-extrabold text-stone-900">Yemek Videosu Ekle</h3>
+          <button id="closeUploadBtn" type="button" aria-label="Close" class="text-xl font-bold leading-none text-stone-400 hover:text-stone-700">&times;</button>
+        </div>
+        <form id="uploadForm" class="space-y-3">
+          <div><label id="lblDish" for="inputDish" class="mb-1 block text-xs font-bold text-stone-600">Yemek Adı</label><input required maxlength="80" id="inputDish" type="text" placeholder="Örn: Közde Köfte" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
+          <div><label id="lblPlace" for="inputPlace" class="mb-1 block text-xs font-bold text-stone-600">Mekan Adı</label><input required maxlength="80" id="inputPlace" type="text" placeholder="Örn: Kadıköy Çarşı" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
+          <div><label id="lblAddr" for="inputAddr" class="mb-1 block text-xs font-bold text-stone-600">Adres / Semt</label><input required maxlength="120" id="inputAddr" type="text" placeholder="Örn: Caferağa Mah. Moda Cad." class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
+          <div><label id="lblRating" for="inputRating" class="mb-1 block text-xs font-bold text-stone-600">Puan (1-5)</label><select id="inputRating" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"><option value="5">⭐⭐⭐⭐⭐ (5/5)</option><option value="4">⭐⭐⭐⭐ (4/5)</option><option value="3">⭐⭐⭐ (3/5)</option></select></div>
+          <button type="submit" id="submitVideoBtn" class="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white transition hover:bg-orange-700">Paylaş</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <div class="relative flex aspect-[9/16] w-full max-w-xs flex-col justify-end overflow-hidden rounded-3xl bg-stone-900 shadow-2xl">
+        <img id="previewImg" src="" alt="" class="absolute inset-0 h-full w-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+        <button id="closePreviewBtn" type="button" aria-label="Close" class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-lg font-bold text-white">&times;</button>
+        <div class="relative z-10 space-y-1.5 p-5 text-white">
+          <span class="inline-block rounded-full bg-orange-600 px-2.5 py-0.5 text-[10px] font-bold uppercase">15 sn • Gerçek Çekim</span>
+          <h4 id="previewTitle" class="text-xl font-extrabold leading-tight"></h4>
+          <p id="previewPlace" class="text-sm text-stone-200"></p>
+          <p id="previewAddr" class="text-xs text-stone-300"></p>
+          <a id="previewMapLink" href="#" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-stone-900">📍 <span id="previewMapText">Yol Tarifi Al</span></a>
+        </div>
+      </div>
+    </div>
+    <div id="toast" class="pointer-events-none fixed bottom-24 left-1/2 z-[60] hidden -translate-x-1/2 rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white shadow-lg" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    'use strict';
+    const STORAGE_KEYS = { uploads: 'farkeder.uploads.v1', wheel: 'farkeder.wheel.v1' };
+    const translations = {
+      tr: {
+        slogan: 'Fark etmez deme, FARKEDER.', navQuiz: 'Ne Yesem?', navTrends: 'Trendler', navWheel: 'Şans Çarkı',
+        step: (c, t) => `Adım ${c} / ${t}`, reset: 'Sıfırla', resultsTitle: 'Senin İçin Seçtiklerimiz',
+        match: 'uyum', directions: 'Yol Tarifi Al', retryQuiz: 'Tekrar Soru Çöz',
+        trendsTitle: 'Çevrende En Çok Tutanlar', trendsSubtitle: 'Gerçek tabak videoları ve turist favorileri',
+        uploadBtn: '+ Video Yükle', watchVideo: 'Videoyu İzle', wheelTitle: 'Günlük Şans Çarkı',
+        wheelSubtitle: 'Anlaşmalı Kadıköy mekanlarında geçerli anlık indirim kazan!', spinBtn: 'ÇARKI ÇEVİR',
+        couponLabel: 'Tebrikler! Kazandığın Ödül:', copy: 'Kopyala', copied: 'Kopyalandı!',
+        copyError: 'Kod kopyalanamadı.', retest: 'Tekrar Test Et', modalTitle: 'Yemek Videosu Ekle',
+        lblDish: 'Yemek Adı', lblPlace: 'Mekan Adı', lblAddr: 'Adres / Semt', lblRating: 'Puan (1-5)',
+        submitBtn: 'Paylaş', savedWarning: 'Yemek eklendi ancak cihazda saklanamadı.',
+        qMood: 'Şu an modun nasıl?', qPriority: 'Önceliğin ne?',
+        qBudget: 'Bütçen yaklaşık ne kadar?', qTaste: 'Canın ne tarz bir şey çekiyor?',
+        quizOptions: [
+          ['Hızlı & Pratik', 'Keyifli & Oturmalı', 'Açlıktan Ölüyorum', 'Hafif & Sağlıklı'],
+          ['Uygun Fiyat', 'Lezzet / Kalite', 'Çok Yakın Olsun', 'Turistik / Popüler'],
+          ['150-250₺', '250-450₺', '450₺+'],
+          ['Et / Kebap / Burger', 'Hamur İşi / Pide', 'Tatlı / Kahve', 'Fark etmez (Sürpriz)']
+        ],
+        empty: 'Henüz öneri yok.', loading: 'Senin damak tadın hazırlanıyor...'
+      },
+      en: {
+        slogan: 'Food that fits your mood.', navQuiz: 'Pick Food', navTrends: 'Trends', navWheel: 'Daily Spin',
+        step: (c, t) => `Step ${c} / ${t}`, reset: 'Reset', resultsTitle: 'Picked Just For You',
+        match: 'match', directions: 'Get Directions', retryQuiz: 'Retake Quiz',
+        trendsTitle: 'Top Trending Nearby', trendsSubtitle: 'Real dish videos & tourist favorites',
+        uploadBtn: '+ Upload Video', watchVideo: 'Watch Video', wheelTitle: 'Daily Lucky Wheel',
+        wheelSubtitle: 'Win instant discounts at partner spots in Kadikoy!', spinBtn: 'SPIN NOW',
+        couponLabel: 'Congrats! Your Reward:', copy: 'Copy', copied: 'Copied!',
+        copyError: 'Could not copy the code.', retest: 'Test Again', modalTitle: 'Add Food Video',
+        lblDish: 'Dish Name', lblPlace: 'Restaurant Name', lblAddr: 'Address / Area', lblRating: 'Rating (1-5)',
+        submitBtn: 'Share', savedWarning: 'Dish added, but it could not be saved on this device.',
+        qMood: 'What is your current mood?', qPriority: 'What matters most?',
+        qBudget: 'What is your budget?', qTaste: 'What are you craving?',
+        quizOptions: [
+          ['Quick & Easy', 'Chill & Cozy', 'Starving!', 'Light & Healthy'],
+          ['Budget Friendly', 'Best Taste', 'Closest Spot', 'Popular / Local'],
+          ['150-250₺', '250-450₺', '450₺+'],
+          ['Meat / Burger', 'Bakery / Pizza', 'Dessert / Coffee', 'Surprise Me']
+        ],
+        empty: 'No recommendations yet.', loading: 'Getting your taste ready...'
+      }
+    };
+    const questions = [
+      { key: 'mood', tr: 'Şu an modun nasıl?', en: 'What is your current mood?', options: [
+        { tr: 'Hızlı & Pratik', en: 'Quick & Easy', tag: 'quick' },
+        { tr: 'Keyifli & Oturmalı', en: 'Chill & Cozy', tag: 'cozy' },
+        { tr: 'Açlıktan Ölüyorum', en: 'Starving!', tag: 'filling' },
+        { tr: 'Hafif & Sağlıklı', en: 'Light & Healthy', tag: 'light' }
+      ]},
+      { key: 'priority', tr: 'Önceliğin ne?', en: 'What matters most?', options: [
+        { tr: 'Uygun Fiyat', en: 'Budget Friendly', tag: 'value' },
+        { tr: 'Lezzet / Kalite', en: 'Best Taste', tag: 'quality' },
+        { tr: 'Çok Yakın Olsun', en: 'Closest Spot', tag: 'nearby' },
+        { tr: 'Turistik / Popüler', en: 'Popular / Local', tag: 'popular' }
+      ]},
+      { key: 'budget', tr: 'Bütçen yaklaşık ne kadar?', en: 'What is your budget?', options: [
+        { tr: '150-250₺', en: '150-250₺', tag: 'budget-low' },
+        { tr: '250-450₺', en: '250-450₺', tag: 'budget-mid' },
+        { tr: '450₺+', en: '450₺+', tag: 'budget-high' }
+      ]},
+      { key: 'taste', tr: 'Canın ne tarz bir şey çekiyor?', en: 'What are you craving?', options: [
+        { tr: 'Et / Kebap / Burger', en: 'Meat / Burger', tag: 'meat' },
+        { tr: 'Hamur İşi / Pide', en: 'Bakery / Pizza', tag: 'bakery' },
+        { tr: 'Tatlı / Kahve', en: 'Dessert / Coffee', tag: 'sweet' },
+        { tr: 'Fark etmez (Sürpriz)', en: 'Surprise Me', tag: 'surprise' }
+      ]}
+    ];
+    const places = [
+      { id: 'ciya', nameTr: 'Çiya Sofrası — Kuzu Tandır & Mezeler', nameEn: 'Ciya Sofrasi — Slow-Cooked Lamb & Meze',
+        place: 'Çiya Sofrası', addr: 'Caferağa Mah. Güneşlibahçe Sk. No:43, Kadıköy',
+        price: '350₺', rating: 4.9, img: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
+        tags: ['cozy', 'filling', 'quality', 'popular', 'nearby', 'budget-mid', 'meat'] },
+      { id: 'basta', nameTr: 'Basta! Street Food — Kuzu Dürüm', nameEn: 'Basta! Street Food — Lamb Wrap',
+        place: 'Basta! Street Food', addr: 'Caferağa Mah. Sakız Sk. No:1, Moda, Kadıköy',
+        price: '290₺', rating: 4.8, img: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=800&q=80',
+        tags: ['quick', 'filling', 'value', 'quality', 'nearby', 'budget-mid', 'meat'] },
+      { id: 'borsam', nameTr: 'Borsam Taşfırın — Çıtır Lahmacun', nameEn: 'Borsam Tasfirin — Crispy Turkish Lahmacun',
+        place: 'Borsam Taşfırın Bahariye', addr: 'Osmanağa Mah. Serasker Cad. No:78, Kadıköy',
+        price: '180₺', rating: 4.7, img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80',
+        tags: ['quick', 'filling', 'value', 'nearby', 'budget-low', 'bakery', 'meat'] }
+    ];
+    const wheelPrizes = [
+      { tr: '50₺ İndirim', en: '50₺ Off', color: '#f97316' },
+      { tr: 'Bedava Çay', en: 'Free Tea', color: '#fbbf24' },
+      { tr: '%15 İndirim', en: '15% Off', color: '#ea580c' },
+      { tr: '2 Al 1 Öde', en: 'BOGO', color: '#f59e0b' },
+      { tr: 'Tatlı İkram', en: 'Free Dessert', color: '#c2410c' },
+      { tr: '30₺ İndirim', en: '30₺ Off', color: '#d97706' }
+    ];
+    let lang = 'tr';
+    let stepIdx = 0;
+    let answers = {};
+    let currentAngle = 0;
+    let spinTimer;
+    let toastTimer;
+    const t = () => translations[lang];
+    const byId = id => document.getElementById(id);
+
+    function readStorage(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch (error) {
+        console.error(`Could not read local storage key "${key}".`, error);
+        return fallback;
+      }
+    }
+    function writeStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        console.error(`Could not save local storage key "${key}".`, error);
+        showToast(lang === 'tr' ? 'Değişiklik bu cihazda saklanamadı.' : 'Could not save changes on this device.');
+        return false;
+      }
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+    function safeUploads() {
+      const saved = readStorage(STORAGE_KEYS.uploads, []);
+      if (!Array.isArray(saved)) return [];
+      return saved.filter(item => item && typeof item.id === 'string' &&
+        typeof item.nameTr === 'string' && typeof item.nameEn === 'string' &&
+        typeof item.place === 'string' && typeof item.addr === 'string' &&
+        typeof item.price === 'string' && Number.isFinite(Number(item.rating)) &&
+        typeof item.img === 'string' && Array.isArray(item.tags));
+    }
+    let uploads = safeUploads();
+    function allPlaces() { return [...uploads, ...places]; }
+    function mapUrl(place, addr) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place} ${addr}`)}`;
+    }
+    function showToast(message) {
+      const toast = byId('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = lang;
+      byId('headerSlogan').textContent = t().slogan;
+      byId('langFlag').textContent = lang.toUpperCase();
+      byId('langOther').textContent = lang === 'tr' ? 'EN' : 'TR';
+      byId('langToggle').setAttribute('aria-label', lang === 'tr' ? 'Switch language to English' : 'Dili Türkçe olarak değiştir');
+      document.querySelectorAll('[data-i18n]').forEach(node => node.textContent = t()[node.dataset.i18n]);
+      const textById = {
+        trendsTitle: 'trendsTitle', trendsSubtitle: 'trendsSubtitle', openUploadBtn: 'uploadBtn',
+        wheelTitle: 'wheelTitle', wheelSubtitle: 'wheelSubtitle', spinBtn: 'spinBtn',
+        couponLabel: 'couponLabel', copyCouponBtn: 'copy', resetWheelBtn: 'retest',
+        modalTitle: 'modalTitle', lblDish: 'lblDish', lblPlace: 'lblPlace', lblAddr: 'lblAddr',
+        lblRating: 'lblRating', submitVideoBtn: 'submitBtn', quizResetTop: 'reset'
+      };
+      Object.entries(textById).forEach(([id, key]) => byId(id).textContent = t()[key]);
+      if (stepIdx < questions.length) renderQuiz();
+      else renderResults();
+      renderTrends();
+      drawWheel();
+      const savedWheel = readStorage(STORAGE_KEYS.wheel, null);
+      if (savedWheel && Number.isInteger(savedWheel.prizeIndex) && typeof savedWheel.code === 'string') {
+        byId('couponPrize').textContent = wheelPrizes[savedWheel.prizeIndex]?.[lang] || '';
+      }
+    }
+    byId('langToggle').addEventListener('click', () => {
+      lang = lang === 'tr' ? 'en' : 'tr';
+      applyTranslations();
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => {
+      const target = button.dataset.tab;
+      ['quiz', 'trends', 'wheel'].forEach(tab => byId(`tab${tab[0].toUpperCase()}${tab.slice(1)}`).classList.toggle('hidden', target !== tab));
+      document.querySelectorAll('.nav-btn').forEach(nav => {
+        const active = nav === button;
+        nav.classList.toggle('text-orange-600', active);
+        nav.classList.toggle('font-bold', active);
+        nav.classList.toggle('text-stone-400', !active);
+        nav.classList.toggle('font-semibold', !active);
+        nav.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+    }));
+
+    function renderQuiz() {
+      const question = questions[stepIdx];
+      byId('quizCard').classList.remove('hidden');
+      byId('quizResults').classList.add('hidden');
+      byId('stepCounter').textContent = t().step(stepIdx + 1, questions.length);
+      byId('quizProgress').style.width = `${((stepIdx + 1) / questions.length) * 100}%`;
+      byId('quizResetTop').classList.toggle('hidden', stepIdx === 0);
+      const content = byId('quizContent');
+      content.innerHTML = `
+        <h2 class="mb-4 text-xl font-extrabold text-stone-900">${t()[`q${question.key[0].toUpperCase()}${question.key.slice(1)}`]}</h2>
+        <div class="grid grid-cols-1 gap-2.5">
+          ${question.options.map((option, index) => `
+            <button type="button" class="quiz-opt w-full rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-3.5 text-left text-sm font-semibold text-stone-800 transition hover:border-orange-300 hover:bg-orange-50 active:scale-[.98]" data-index="${index}">
+              ${escapeHtml(option[lang])}
+            </button>`).join('')}
+        </div>`;
+      content.querySelectorAll('.quiz-opt').forEach(button => button.addEventListener('click', () => {
+        answers[question.key] = question.options[Number(button.dataset.index)].tag;
+        stepIdx++;
+        if (stepIdx < questions.length) renderQuiz();
+        else renderResults();
+      }));
+    }
+    function recommendationList() {
+      const selected = Object.values(answers);
+      return allPlaces().map(place => {
+        const score = selected.filter(tag => tag !== 'surprise' && place.tags.includes(tag)).length;
+        return { place, score, match: Math.round(68 + (score / questions.length) * 30) };
+      }).sort((a, b) => b.score - a.score || Number(b.place.rating) - Number(a.place.rating));
+    }
+    function renderResults() {
+      byId('quizCard').classList.add('hidden');
+      const results = byId('quizResults');
+      results.classList.remove('hidden');
+      results.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-stone-900">${t().resultsTitle}</h2>
+          <button id="retakeBtn" type="button" class="text-xs font-bold text-orange-600">${t().retryQuiz}</button>
+        </div>
+        ${recommendationList().map(({ place, match }) => {
+          const title = lang === 'tr' ? place.nameTr : place.nameEn;
+          return `
+            <article class="overflow-hidden rounded-3xl border border-stone-200/70 bg-white shadow-sm">
+              <div class="relative h-40">
+                <img src="${escapeHtml(place.img)}" alt="${escapeHtml(place.place)}" class="h-full w-full object-cover" loading="lazy" />
+                <span class="absolute left-3 top-3 rounded-full bg-orange-600 px-2.5 py-1 text-[11px] font-bold text-white shadow">${match}% ${t().match}</span>
+                <span class="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-stone-900 shadow">${escapeHtml(place.price)}</span>
+              </div>
+              <div class="space-y-2 p-4">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-base font-extrabold leading-snug text-stone-900">${escapeHtml(title)}</h3>
+                  <span class="whitespace-nowrap text-xs font-bold text-amber-500">★ ${escapeHtml(place.rating)}</span>
+                </div>
+                <p class="text-xs text-stone-500">📍 ${escapeHtml(place.addr)}</p>
+                <div class="flex gap-2 pt-2">
+                  <a href="${mapUrl(place.place, place.addr)}" target="_blank" rel="noopener noreferrer" class="flex-1 rounded-xl bg-stone-900 py-2.5 text-center text-xs font-bold text-white transition hover:bg-stone-800">${t().directions}</a>
+                  <button type="button" data-preview-id="${escapeHtml(place.id)}" class="preview-btn rounded-xl bg-orange-50 px-4 py-2.5 text-xs font-bold text-orange-600 transition hover:bg-orange-100">▶ ${t().watchVideo}</button>
+                </div>
+              </div>
+            </article>`;
+        }).join('') || `<p class="rounded-2xl bg-white p-5 text-sm text-stone-500">${t().empty}</p>`}`;
+      byId('retakeBtn').addEventListener('click', resetQuiz);
+      results.querySelectorAll('.preview-btn').forEach(button => button.addEventListener('click', () => {
+        const place = allPlaces().find(item => item.id === button.dataset.previewId);
+        if (place) openPreview(place);
+      }));
+    }
+    function resetQuiz() { stepIdx = 0; answers = {}; renderQuiz(); }
+    byId('quizResetTop').addEventListener('click', resetQuiz);
+
+    function renderTrends() {
+      byId('trendsList').innerHTML = allPlaces().map(place => {
+        const title = lang === 'tr' ? place.nameTr : place.nameEn;
+        return `
+          <article class="flex gap-3 rounded-3xl border border-stone-200/70 bg-white p-3 shadow-sm">
+            <button type="button" data-preview-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(t().watchVideo)}: ${escapeHtml(title)}" class="preview-btn relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl">
+              <img src="${escapeHtml(place.img)}" alt="" class="h-full w-full object-cover" loading="lazy" />
+              <span class="absolute inset-0 flex items-center justify-center bg-black/25"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 pl-0.5 text-xs text-orange-600">▶</span></span>
+            </button>
+            <div class="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+              <div><h3 class="text-sm font-bold leading-snug text-stone-900">${escapeHtml(title)}</h3><p class="mt-1 line-clamp-2 text-[11px] text-stone-500">📍 ${escapeHtml(place.addr)}</p></div>
+              <div class="flex items-center justify-between gap-2 pt-2">
+                <span class="whitespace-nowrap text-xs font-bold text-amber-500">★ ${escapeHtml(place.rating)} • <span class="text-stone-600">${escapeHtml(place.price)}</span></span>
+                <a href="${mapUrl(place.place, place.addr)}" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-[11px] font-bold text-orange-600 hover:underline">${t().directions}</a>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+      byId('trendsList').querySelectorAll('.preview-btn').forEach(button => button.addEventListener('click', () => {
+        const place = allPlaces().find(item => item.id === button.dataset.previewId);
+        if (place) openPreview(place);
+      }));
+    }
+    function openPreview(place) {
+      byId('previewImg').src = place.img;
+      byId('previewImg').alt = place.place;
+      byId('previewTitle').textContent = lang === 'tr' ? place.nameTr : place.nameEn;
+      byId('previewPlace').textContent = place.place;
+      byId('previewAddr').textContent = `📍 ${place.addr}`;
+      byId('previewMapText').textContent = t().directions;
+      byId('previewMapLink').href = mapUrl(place.place, place.addr);
+      byId('previewModal').classList.remove('hidden');
+      byId('previewModal').classList.add('flex');
+      byId('closePreviewBtn').focus();
+    }
+    function closeModal(modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    byId('closePreviewBtn').addEventListener('click', () => closeModal(byId('previewModal')));
+    byId('previewModal').addEventListener('click', event => {
+      if (event.target === byId('previewModal')) closeModal(byId('previewModal'));
+    });
+
+    const uploadModal = byId('uploadModal');
+    byId('openUploadBtn').addEventListener('click', () => {
+      uploadModal.classList.remove('hidden');
+      uploadModal.classList.add('flex');
+      byId('inputDish').focus();
+    });
+    byId('closeUploadBtn').addEventListener('click', () => closeModal(uploadModal));
+    uploadModal.addEventListener('click', event => {
+      if (event.target === uploadModal) closeModal(uploadModal);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeModal(uploadModal);
+        closeModal(byId('previewModal'));
+      }
+    });
+    byId('uploadForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const dish = byId('inputDish').value.trim();
+      const placeName = byId('inputPlace').value.trim();
+      const addr = byId('inputAddr').value.trim();
+      if (!dish || !placeName || !addr) return;
+      const rating = Number(byId('inputRating').value);
+      const entry = {
+        id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        nameTr: `${placeName} — ${dish}`, nameEn: `${placeName} — ${dish}`,
+        place: placeName, addr, price: '250₺', rating,
+        img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80',
+        tags: []
+      };
+      uploads.unshift(entry);
+      const saved = writeStorage(STORAGE_KEYS.uploads, uploads);
+      renderTrends();
+      if (stepIdx === questions.length) renderResults();
+      closeModal(uploadModal);
+      event.target.reset();
+      showToast(saved
+        ? (lang === 'tr' ? 'Yemek eklendi.' : 'Dish added.')
+        : t().savedWarning);
+    });
+
+    function drawWheel() {
+      const canvas = byId('wheelCanvas');
+      const ctx = canvas.getContext('2d');
+      const radius = canvas.width / 2;
+      const slice = (2 * Math.PI) / wheelPrizes.length;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      wheelPrizes.forEach((prize, index) => {
+        const start = index * slice;
+        ctx.beginPath();
+        ctx.moveTo(radius, radius);
+        ctx.arc(radius, radius, radius, start, start + slice);
+        ctx.fillStyle = prize.color;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.fillText(prize[lang], radius - 14, 5);
+        ctx.restore();
+      });
+    }
+    function getPrizeIndex(angle) {
+      const sliceDegrees = 360 / wheelPrizes.length;
+      const pointerAngle = ((270 - (angle % 360)) % 360 + 360) % 360;
+      return Math.floor(pointerAngle / sliceDegrees) % wheelPrizes.length;
+    }
+    function showSavedPrize(saved) {
+      if (!saved || !Number.isInteger(saved.prizeIndex) || !wheelPrizes[saved.prizeIndex] ||
+          typeof saved.code !== 'string' || !Number.isFinite(saved.angle)) return false;
+      currentAngle = saved.angle;
+      byId('wheelCanvas').style.transform = `rotate(${currentAngle}deg)`;
+      byId('couponPrize').textContent = wheelPrizes[saved.prizeIndex][lang];
+      byId('couponCode').textContent = saved.code;
+      byId('couponResult').classList.remove('hidden');
+      byId('spinBtn').disabled = true;
+      byId('spinBtn').classList.add('opacity-60');
+      return true;
+    }
+    byId('spinBtn').addEventListener('click', () => {
+      const button = byId('spinBtn');
+      if (button.disabled) return;
+      button.disabled = true;
+      button.classList.add('opacity-60');
+      currentAngle += 1440 + Math.floor(Math.random() * 360);
+      byId('wheelCanvas').style.transform = `rotate(${currentAngle}deg)`;
+      clearTimeout(spinTimer);
+      spinTimer = setTimeout(() => {
+        const prizeIndex = getPrizeIndex(currentAngle);
+        const result = {
+          prizeIndex,
+          code: `FRK-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+          angle: currentAngle
+        };
+        byId('couponPrize').textContent = wheelPrizes[prizeIndex][lang];
+        byId('couponCode').textContent = result.code;
+        byId('couponResult').classList.remove('hidden');
+        writeStorage(STORAGE_KEYS.wheel, result);
+      }, 4250);
+    });
+    byId('copyCouponBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(byId('couponCode').textContent);
+        showToast(t().copied);
+      } catch (error) {
+        console.error('Could not copy coupon code.', error);
+        showToast(t().copyError);
+      }
+    });
+    byId('resetWheelBtn').addEventListener('click', () => {
+      byId('couponResult').classList.add('hidden');
+      byId('spinBtn').disabled = false;
+      byId('spinBtn').classList.remove('opacity-60');
+      try { localStorage.removeItem(STORAGE_KEYS.wheel); }
+      catch (error) {
+        console.error('Could not clear saved wheel result.', error);
+        showToast(lang === 'tr' ? 'Kayıtlı sonuç silinemedi.' : 'Could not clear the saved result.');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => byId('splashScreen').classList.add('splash-fade-out'), 2000);
+      renderQuiz();
+      renderTrends();
+      drawWheel();
+      showSavedPrize(readStorage(STORAGE_KEYS.wheel, null));
+    });
+  </script>
+</body>
+</html>
