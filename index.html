@@ -143,9 +143,21 @@
           <button id="closeUploadBtn" type="button" aria-label="Close" class="text-xl font-bold leading-none text-stone-400 hover:text-stone-700">&times;</button>
         </div>
         <form id="uploadForm" class="space-y-3">
+          <div>
+            <label id="lblContentType" for="inputContentType" class="mb-1 block text-xs font-bold text-stone-600">İçerik Türü</label>
+            <select id="inputContentType" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="dish">Yemek Videosu</option>
+              <option value="business">İşletme Videosu</option>
+            </select>
+          </div>
           <div><label id="lblDish" for="inputDish" class="mb-1 block text-xs font-bold text-stone-600">Yemek Adı</label><input required maxlength="80" id="inputDish" type="text" placeholder="Örn: Közde Köfte" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
           <div><label id="lblPlace" for="inputPlace" class="mb-1 block text-xs font-bold text-stone-600">Mekan Adı</label><input required maxlength="80" id="inputPlace" type="text" placeholder="Örn: Kadıköy Çarşı" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
           <div><label id="lblAddr" for="inputAddr" class="mb-1 block text-xs font-bold text-stone-600">Adres / Semt</label><input required maxlength="120" id="inputAddr" type="text" placeholder="Örn: Caferağa Mah. Moda Cad." class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" /></div>
+          <div>
+            <label id="lblVideo" for="inputVideo" class="mb-1 block text-xs font-bold text-stone-600">Video Bağlantısı</label>
+            <input required id="inputVideo" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            <p id="videoHint" class="mt-1 text-[10px] text-stone-400">YouTube, Vimeo veya doğrudan .mp4/.webm bağlantısı</p>
+          </div>
           <div><label id="lblRating" for="inputRating" class="mb-1 block text-xs font-bold text-stone-600">Puan (1-5)</label><select id="inputRating" class="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"><option value="5">⭐⭐⭐⭐⭐ (5/5)</option><option value="4">⭐⭐⭐⭐ (4/5)</option><option value="3">⭐⭐⭐ (3/5)</option></select></div>
           <button type="submit" id="submitVideoBtn" class="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white transition hover:bg-orange-700">Paylaş</button>
         </form>
@@ -155,6 +167,7 @@
     <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
       <div class="relative flex aspect-[9/16] w-full max-w-xs flex-col justify-end overflow-hidden rounded-3xl bg-stone-900 shadow-2xl">
         <img id="previewImg" src="" alt="" class="absolute inset-0 h-full w-full object-cover" />
+        <div id="previewVideo" class="absolute inset-0 hidden items-center bg-black"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
         <button id="closePreviewBtn" type="button" aria-label="Close" class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-lg font-bold text-white">&times;</button>
         <div class="relative z-10 space-y-1.5 p-5 text-white">
@@ -183,6 +196,11 @@
         couponLabel: 'Tebrikler! Kazandığın Ödül:', copy: 'Kopyala', copied: 'Kopyalandı!',
         copyError: 'Kod kopyalanamadı.', retest: 'Tekrar Test Et', modalTitle: 'Yemek Videosu Ekle',
         lblDish: 'Yemek Adı', lblPlace: 'Mekan Adı', lblAddr: 'Adres / Semt', lblRating: 'Puan (1-5)',
+        lblContentType: 'İçerik Türü', lblVideo: 'Video Bağlantısı',
+        videoHint: 'YouTube, Vimeo veya doğrudan .mp4/.webm bağlantısı',
+        dishOption: 'Yemek Videosu', businessOption: 'İşletme Videosu',
+        businessNameLabel: 'İşletme Adı', dishNameLabel: 'Yemek Adı',
+        businessPlaceLabel: 'İşletme Konumu', dishPlaceLabel: 'Mekan Adı',
         submitBtn: 'Paylaş', savedWarning: 'Yemek eklendi ancak cihazda saklanamadı.',
         qMood: 'Şu an modun nasıl?', qPriority: 'Önceliğin ne?',
         qBudget: 'Bütçen yaklaşık ne kadar?', qTaste: 'Canın ne tarz bir şey çekiyor?',
@@ -204,6 +222,11 @@
         couponLabel: 'Congrats! Your Reward:', copy: 'Copy', copied: 'Copied!',
         copyError: 'Could not copy the code.', retest: 'Test Again', modalTitle: 'Add Food Video',
         lblDish: 'Dish Name', lblPlace: 'Restaurant Name', lblAddr: 'Address / Area', lblRating: 'Rating (1-5)',
+        lblContentType: 'Content Type', lblVideo: 'Video Link',
+        videoHint: 'YouTube, Vimeo or a direct .mp4/.webm link',
+        dishOption: 'Food Video', businessOption: 'Business Video',
+        businessNameLabel: 'Business Name', dishNameLabel: 'Dish Name',
+        businessPlaceLabel: 'Business Location', dishPlaceLabel: 'Restaurant Name',
         submitBtn: 'Share', savedWarning: 'Dish added, but it could not be saved on this device.',
         qMood: 'What is your current mood?', qPriority: 'What matters most?',
         qBudget: 'What is your budget?', qTaste: 'What are you craving?',
@@ -303,7 +326,8 @@
         typeof item.nameTr === 'string' && typeof item.nameEn === 'string' &&
         typeof item.place === 'string' && typeof item.addr === 'string' &&
         typeof item.price === 'string' && Number.isFinite(Number(item.rating)) &&
-        typeof item.img === 'string' && Array.isArray(item.tags));
+        typeof item.img === 'string' && Array.isArray(item.tags) &&
+        (item.mediaUrl === undefined || typeof item.mediaUrl === 'string'));
     }
     let uploads = safeUploads();
     function allPlaces() { return [...uploads, ...places]; }
@@ -330,9 +354,13 @@
         wheelTitle: 'wheelTitle', wheelSubtitle: 'wheelSubtitle', spinBtn: 'spinBtn',
         couponLabel: 'couponLabel', copyCouponBtn: 'copy', resetWheelBtn: 'retest',
         modalTitle: 'modalTitle', lblDish: 'lblDish', lblPlace: 'lblPlace', lblAddr: 'lblAddr',
-        lblRating: 'lblRating', submitVideoBtn: 'submitBtn', quizResetTop: 'reset'
+        lblRating: 'lblRating', lblContentType: 'lblContentType', lblVideo: 'lblVideo',
+        videoHint: 'videoHint', submitVideoBtn: 'submitBtn', quizResetTop: 'reset'
       };
       Object.entries(textById).forEach(([id, key]) => byId(id).textContent = t()[key]);
+      contentTypeSelect.options[0].textContent = t().dishOption;
+      contentTypeSelect.options[1].textContent = t().businessOption;
+      contentTypeSelect.dispatchEvent(new Event('change'));
       if (stepIdx < questions.length) renderQuiz();
       else renderResults();
       renderTrends();
@@ -453,9 +481,70 @@
         if (place) openPreview(place);
       }));
     }
+    function renderMedia(url) {
+      try {
+        const parsed = new URL(url);
+        let youtubeId = '';
+        if (parsed.hostname.includes('youtube.com') || parsed.hostname.includes('youtu.be')) {
+          youtubeId = parsed.hostname.includes('youtu.be')
+            ? parsed.pathname.slice(1)
+            : parsed.searchParams.get('v') || parsed.pathname.split('/').pop();
+        }
+        if (youtubeId) {
+          const iframe = document.createElement('iframe');
+          iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}?rel=0`;
+          iframe.className = 'h-full w-full';
+          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+          iframe.allowFullscreen = true;
+          iframe.title = 'Video';
+          return iframe;
+        }
+        if (parsed.hostname.includes('vimeo.com')) {
+          const videoId = parsed.pathname.split('/').filter(Boolean).pop();
+          if (/^\d+$/.test(videoId)) {
+            const iframe = document.createElement('iframe');
+            iframe.src = `https://player.vimeo.com/video/${encodeURIComponent(videoId)}`;
+            iframe.className = 'h-full w-full';
+            iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+            iframe.allowFullscreen = true;
+            iframe.title = 'Video';
+            return iframe;
+          }
+        }
+        if (/\.(mp4|webm|ogg)(\?|$)/i.test(parsed.href)) {
+          const video = document.createElement('video');
+          video.src = parsed.href;
+          video.controls = true;
+          video.autoplay = true;
+          video.playsInline = true;
+          video.className = 'h-full w-full object-contain';
+          return video;
+        }
+      } catch (error) {
+        console.error('Invalid video URL.', error);
+      }
+      return null;
+    }
     function openPreview(place) {
-      byId('previewImg').src = place.img;
-      byId('previewImg').alt = place.place;
+      const img = byId('previewImg');
+      const video = byId('previewVideo');
+      img.src = place.img;
+      img.alt = place.place;
+      video.innerHTML = '';
+      video.classList.add('hidden');
+      video.classList.remove('flex');
+      img.classList.remove('hidden');
+
+      if (place.mediaUrl) {
+        const media = renderMedia(place.mediaUrl);
+        if (media) {
+          video.innerHTML = '';
+          video.appendChild(media);
+          video.classList.remove('hidden');
+          video.classList.add('flex');
+          img.classList.add('hidden');
+        }
+      }
       byId('previewTitle').textContent = lang === 'tr' ? place.nameTr : place.nameEn;
       byId('previewPlace').textContent = place.place;
       byId('previewAddr').textContent = `📍 ${place.addr}`;
@@ -465,7 +554,11 @@
       byId('previewModal').classList.add('flex');
       byId('closePreviewBtn').focus();
     }
-    function closeModal(modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    function closeModal(modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (modal === byId('previewModal')) byId('previewVideo').innerHTML = '';
+    }
     byId('closePreviewBtn').addEventListener('click', () => closeModal(byId('previewModal')));
     byId('previewModal').addEventListener('click', event => {
       if (event.target === byId('previewModal')) closeModal(byId('previewModal'));
@@ -481,6 +574,20 @@
     uploadModal.addEventListener('click', event => {
       if (event.target === uploadModal) closeModal(uploadModal);
     });
+    const contentTypeSelect = byId('inputContentType');
+    contentTypeSelect.addEventListener('change', () => {
+      const business = contentTypeSelect.value === 'business';
+      byId('lblDish').textContent = business ? t().businessNameLabel : t().dishNameLabel;
+      byId('lblPlace').textContent = business ? t().businessPlaceLabel : t().dishPlaceLabel;
+      byId('modalTitle').textContent = business
+        ? (lang === 'tr' ? 'İşletme Videosu Ekle' : 'Add Business Video')
+        : t().modalTitle;
+      byId('inputDish').placeholder = business
+        ? (lang === 'tr' ? 'Örn: X Kahve' : 'Example: X Coffee')
+        : (lang === 'tr' ? 'Örn: Közde Köfte' : 'Example: Grilled Kofta');
+    });
+    contentTypeSelect.options[0].textContent = t().dishOption;
+    contentTypeSelect.options[1].textContent = t().businessOption;
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         closeModal(uploadModal);
@@ -492,13 +599,18 @@
       const dish = byId('inputDish').value.trim();
       const placeName = byId('inputPlace').value.trim();
       const addr = byId('inputAddr').value.trim();
-      if (!dish || !placeName || !addr) return;
+      const videoUrl = byId('inputVideo').value.trim();
+      if (!dish || !placeName || !addr || !videoUrl) return;
       const rating = Number(byId('inputRating').value);
+      const contentType = contentTypeSelect.value;
       const entry = {
         id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        nameTr: `${placeName} — ${dish}`, nameEn: `${placeName} — ${dish}`,
+        nameTr: contentType === 'business' ? `${dish} — ${placeName}` : `${placeName} — ${dish}`,
+        nameEn: contentType === 'business' ? `${dish} — ${placeName}` : `${placeName} — ${dish}`,
         place: placeName, addr, price: '250₺', rating,
         img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80',
+        mediaUrl: videoUrl,
+        contentType,
         tags: []
       };
       uploads.unshift(entry);
@@ -508,7 +620,9 @@
       closeModal(uploadModal);
       event.target.reset();
       showToast(saved
-        ? (lang === 'tr' ? 'Yemek eklendi.' : 'Dish added.')
+        ? (lang === 'tr'
+          ? (contentType === 'business' ? 'İşletme videosu eklendi.' : 'Yemek videosu eklendi.')
+          : (contentType === 'business' ? 'Business video added.' : 'Food video added.'))
         : t().savedWarning);
     });
 
