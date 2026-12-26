@@ -90,6 +90,14 @@
       </section>
 
       <section id="tabTrends" class="hidden space-y-4">
+        <div id="locationBar" class="flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-3 py-2.5">
+          <span class="text-lg" aria-hidden="true">📍</span>
+          <div class="min-w-0 flex-1">
+            <p id="locationStatus" class="text-xs font-bold text-stone-800">Konumuna göre restoranları gösterelim mi?</p>
+            <p id="locationHint" class="mt-0.5 text-[10px] text-stone-500">Konum yalnızca yakın mekanları sıralamak için kullanılır.</p>
+          </div>
+          <button id="locationBtn" type="button" class="shrink-0 rounded-xl bg-stone-900 px-3 py-2 text-[11px] font-bold text-white">İzin Ver</button>
+        </div>
         <div class="flex items-center justify-between gap-3">
           <div>
             <h2 id="trendsTitle" class="text-xl font-extrabold text-stone-900">Çevrende En Çok Tutanlar</h2>
@@ -118,7 +126,6 @@
               <code id="couponCode" class="font-mono text-sm font-bold text-orange-600"></code>
               <button id="copyCouponBtn" type="button" class="text-xs font-bold text-stone-700 hover:text-orange-600">Kopyala</button>
             </div>
-            <button id="resetWheelBtn" type="button" class="mt-3 text-[11px] font-semibold text-stone-400 underline hover:text-stone-600">Tekrar Test Et</button>
           </div>
         </div>
       </section>
@@ -184,7 +191,12 @@
 
   <script>
     'use strict';
-    const STORAGE_KEYS = { uploads: 'farkeder.uploads.v1', wheel: 'farkeder.wheel.v1' };
+    const STORAGE_KEYS = {
+      uploads: 'farkeder.uploads.v1',
+      wheel: 'farkeder.wheel.v1',
+      location: 'farkeder.location.v1',
+      restaurants: 'farkeder.restaurants.v1'
+    };
     const translations = {
       tr: {
         slogan: 'Fark etmez deme, FARKEDER.', navQuiz: 'Ne Yesem?', navTrends: 'Trendler', navWheel: 'Şans Çarkı',
@@ -210,7 +222,11 @@
           ['150-250₺', '250-450₺', '450₺+'],
           ['Et / Kebap / Burger', 'Hamur İşi / Pide', 'Tatlı / Kahve', 'Fark etmez (Sürpriz)']
         ],
-        empty: 'Henüz öneri yok.', loading: 'Senin damak tadın hazırlanıyor...'
+        empty: 'Henüz öneri yok.', loading: 'Senin damak tadın hazırlanıyor...',
+        locationPrompt: 'Konumuna göre restoranları gösterelim mi?', locationHint: 'Konum yalnızca yakın mekanları sıralamak için kullanılır.',
+        locationAllow: 'İzin Ver', locationFinding: 'Konum alınıyor...', locationDenied: 'Konum izni verilmedi',
+        locationFound: 'Konum alındı', locationNear: 'Yakındaki restoranlar', locationError: 'Konum alınamadı',
+        spinUsed: 'Bugün çarkı kullandın'
       },
       en: {
         slogan: 'Food that fits your mood.', navQuiz: 'Pick Food', navTrends: 'Trends', navWheel: 'Daily Spin',
@@ -236,7 +252,11 @@
           ['150-250₺', '250-450₺', '450₺+'],
           ['Meat / Burger', 'Bakery / Pizza', 'Dessert / Coffee', 'Surprise Me']
         ],
-        empty: 'No recommendations yet.', loading: 'Getting your taste ready...'
+        empty: 'No recommendations yet.', loading: 'Getting your taste ready...',
+        locationPrompt: 'Show nearby restaurants based on your location?', locationHint: 'Location is used only to rank nearby places.',
+        locationAllow: 'Allow', locationFinding: 'Getting location...', locationDenied: 'Location permission denied',
+        locationFound: 'Location found', locationNear: 'Nearby restaurants', locationError: 'Could not get location',
+        spinUsed: 'You used the wheel today'
       }
     };
     const questions = [
@@ -330,9 +350,116 @@
         (item.mediaUrl === undefined || typeof item.mediaUrl === 'string'));
     }
     let uploads = safeUploads();
-    function allPlaces() { return [...uploads, ...places]; }
+    let restaurantPlaces = [];
+    let currentLocation = null;
+    function allPlaces() { return [...uploads, ...restaurantPlaces, ...places]; }
     function mapUrl(place, addr) {
+      const locationPlace = [...restaurantPlaces, ...places].find(item => item.place === place);
+      if (locationPlace?.lat && locationPlace?.lon) {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${locationPlace.lat},${locationPlace.lon}`)}`;
+      }
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place} ${addr}`)}`;
+    }
+    function distanceKm(lat1, lon1, lat2, lon2) {
+      const toRad = value => value * Math.PI / 180;
+      const earthRadius = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * earthRadius * Math.asin(Math.sqrt(a));
+    }
+    function sortRestaurantPlaces() {
+      if (!currentLocation) return;
+      restaurantPlaces.sort((a, b) => {
+        const distanceA = a.lat ? distanceKm(currentLocation.lat, currentLocation.lon, a.lat, a.lon) : Infinity;
+        const distanceB = b.lat ? distanceKm(currentLocation.lat, currentLocation.lon, b.lat, b.lon) : Infinity;
+        return distanceA - distanceB;
+      });
+    }
+    async function fetchKadikoyRestaurants() {
+      const cached = readStorage(STORAGE_KEYS.restaurants, null);
+      if (cached && Array.isArray(cached.items) && Date.now() - cached.updatedAt < 24 * 60 * 60 * 1000) {
+        restaurantPlaces = cached.items;
+        sortRestaurantPlaces();
+        renderTrends();
+        return;
+      }
+      const query = '[out:json][timeout:25];(nwr["amenity"="restaurant"](40.9650,29.0000,41.0300,29.0950);nwr["amenity"="cafe"](40.9650,29.0000,41.0300,29.0950););out center;';
+      try {
+        const response = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
+        if (!response.ok) throw new Error(`Overpass returned ${response.status}`);
+        const data = await response.json();
+        const seen = new Set();
+        restaurantPlaces = data.elements.map((element, index) => {
+          const tags = element.tags || {};
+          const name = tags['name:tr'] || tags.name || tags.brand;
+          if (!name) return null;
+          const lat = element.lat ?? element.center?.lat;
+          const lon = element.lon ?? element.center?.lon;
+          if (!Number.isFinite(lat) || !Number.isFinite(lon) || seen.has(name.toLowerCase())) return null;
+          seen.add(name.toLowerCase());
+          const district = tags.suburb || tags.neighbourhood || 'Kadıköy';
+          const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
+          const address = street || tags['addr:full'] || district;
+          return {
+            id: `osm-${element.id}`,
+            nameTr: name,
+            nameEn: name,
+            place: name,
+            addr: address,
+            price: tags.cuisine ? tags.cuisine.replace(/;/g, ', ') : 'Kadıköy',
+            rating: 4.5,
+            img: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
+            tags: ['quality', 'popular', 'nearby', 'meat', 'bakery', 'surprise'],
+            lat,
+            lon
+          };
+        }).filter(Boolean);
+        sortRestaurantPlaces();
+        writeStorage(STORAGE_KEYS.restaurants, { updatedAt: Date.now(), items: restaurantPlaces });
+        renderTrends();
+        if (restaurantPlaces.length) showToast(lang === 'tr'
+          ? `${restaurantPlaces.length} Kadıköy restoranı bulundu`
+          : `${restaurantPlaces.length} Kadikoy restaurants found`);
+      } catch (error) {
+        console.error('Could not load Kadikoy restaurants.', error);
+        if (lang === 'tr') showToast('Kadıköy restoranları yüklenemedi.');
+        else showToast('Could not load Kadikoy restaurants.');
+      }
+    }
+    function requestLocation() {
+      if (!navigator.geolocation) {
+        byId('locationStatus').textContent = t().locationError;
+        byId('locationBtn').disabled = true;
+        return;
+      }
+      byId('locationStatus').textContent = t().locationFinding;
+      byId('locationBtn').disabled = true;
+      navigator.geolocation.getCurrentPosition(position => {
+        currentLocation = {
+          lat: position.coords.latitude,
+          lon: position.coords.longitude
+        };
+        writeStorage(STORAGE_KEYS.location, currentLocation);
+        byId('locationStatus').textContent = t().locationFound;
+        byId('locationHint').textContent = t().locationNear;
+        byId('locationBtn').textContent = '✓';
+        restaurantPlaces = restaurantPlaces.sort((a, b) => {
+          const distanceA = a.lat ? distanceKm(currentLocation.lat, currentLocation.lon, a.lat, a.lon) : Infinity;
+          const distanceB = b.lat ? distanceKm(currentLocation.lat, currentLocation.lon, b.lat, b.lon) : Infinity;
+          return distanceA - distanceB;
+        });
+        renderTrends();
+      }, error => {
+        byId('locationBtn').disabled = false;
+        byId('locationBtn').textContent = t().locationAllow;
+        byId('locationStatus').textContent = error.code === 1 ? t().locationDenied : t().locationError;
+      }, {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 10 * 60 * 1000
+      });
     }
     function showToast(message) {
       const toast = byId('toast');
@@ -352,12 +479,17 @@
       const textById = {
         trendsTitle: 'trendsTitle', trendsSubtitle: 'trendsSubtitle', openUploadBtn: 'uploadBtn',
         wheelTitle: 'wheelTitle', wheelSubtitle: 'wheelSubtitle', spinBtn: 'spinBtn',
-        couponLabel: 'couponLabel', copyCouponBtn: 'copy', resetWheelBtn: 'retest',
+        couponLabel: 'couponLabel', copyCouponBtn: 'copy',
         modalTitle: 'modalTitle', lblDish: 'lblDish', lblPlace: 'lblPlace', lblAddr: 'lblAddr',
         lblRating: 'lblRating', lblContentType: 'lblContentType', lblVideo: 'lblVideo',
         videoHint: 'videoHint', submitVideoBtn: 'submitBtn', quizResetTop: 'reset'
       };
       Object.entries(textById).forEach(([id, key]) => byId(id).textContent = t()[key]);
+      if (!currentLocation) {
+        byId('locationStatus').textContent = t().locationPrompt;
+        byId('locationHint').textContent = t().locationHint;
+        byId('locationBtn').textContent = t().locationAllow;
+      }
       contentTypeSelect.options[0].textContent = t().dishOption;
       contentTypeSelect.options[1].textContent = t().businessOption;
       contentTypeSelect.dispatchEvent(new Event('change'));
@@ -368,12 +500,14 @@
       const savedWheel = readStorage(STORAGE_KEYS.wheel, null);
       if (savedWheel && Number.isInteger(savedWheel.prizeIndex) && typeof savedWheel.code === 'string') {
         byId('couponPrize').textContent = wheelPrizes[savedWheel.prizeIndex]?.[lang] || '';
+        if (savedWheel.date === localDateKey()) byId('spinBtn').textContent = t().spinUsed;
       }
     }
     byId('langToggle').addEventListener('click', () => {
       lang = lang === 'tr' ? 'en' : 'tr';
       applyTranslations();
     });
+    byId('locationBtn').addEventListener('click', requestLocation);
 
     document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => {
       const target = button.dataset.tab;
@@ -657,9 +791,13 @@
       const pointerAngle = ((270 - (angle % 360)) % 360 + 360) % 360;
       return Math.floor(pointerAngle / sliceDegrees) % wheelPrizes.length;
     }
+    function localDateKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
     function showSavedPrize(saved) {
       if (!saved || !Number.isInteger(saved.prizeIndex) || !wheelPrizes[saved.prizeIndex] ||
-          typeof saved.code !== 'string' || !Number.isFinite(saved.angle)) return false;
+          typeof saved.code !== 'string' || !Number.isFinite(saved.angle) || saved.date !== localDateKey()) return false;
       currentAngle = saved.angle;
       byId('wheelCanvas').style.transform = `rotate(${currentAngle}deg)`;
       byId('couponPrize').textContent = wheelPrizes[saved.prizeIndex][lang];
@@ -667,6 +805,7 @@
       byId('couponResult').classList.remove('hidden');
       byId('spinBtn').disabled = true;
       byId('spinBtn').classList.add('opacity-60');
+      byId('spinBtn').textContent = t().spinUsed;
       return true;
     }
     byId('spinBtn').addEventListener('click', () => {
@@ -682,11 +821,13 @@
         const result = {
           prizeIndex,
           code: `FRK-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
-          angle: currentAngle
+          angle: currentAngle,
+          date: localDateKey()
         };
         byId('couponPrize').textContent = wheelPrizes[prizeIndex][lang];
         byId('couponCode').textContent = result.code;
         byId('couponResult').classList.remove('hidden');
+        byId('spinBtn').textContent = t().spinUsed;
         writeStorage(STORAGE_KEYS.wheel, result);
       }, 4250);
     });
@@ -699,23 +840,21 @@
         showToast(t().copyError);
       }
     });
-    byId('resetWheelBtn').addEventListener('click', () => {
-      byId('couponResult').classList.add('hidden');
-      byId('spinBtn').disabled = false;
-      byId('spinBtn').classList.remove('opacity-60');
-      try { localStorage.removeItem(STORAGE_KEYS.wheel); }
-      catch (error) {
-        console.error('Could not clear saved wheel result.', error);
-        showToast(lang === 'tr' ? 'Kayıtlı sonuç silinemedi.' : 'Could not clear the saved result.');
-      }
-    });
-
     window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => byId('splashScreen').classList.add('splash-fade-out'), 2000);
       renderQuiz();
       renderTrends();
       drawWheel();
       showSavedPrize(readStorage(STORAGE_KEYS.wheel, null));
+      const savedLocation = readStorage(STORAGE_KEYS.location, null);
+      if (savedLocation && Number.isFinite(savedLocation.lat) && Number.isFinite(savedLocation.lon)) {
+        currentLocation = savedLocation;
+        byId('locationStatus').textContent = t().locationFound;
+        byId('locationHint').textContent = t().locationNear;
+        byId('locationBtn').textContent = '✓';
+        byId('locationBtn').disabled = true;
+      }
+      fetchKadikoyRestaurants();
     });
   </script>
 </body>
